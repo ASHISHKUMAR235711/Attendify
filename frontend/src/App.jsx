@@ -16,12 +16,15 @@ const AddStudent = lazy(() => import('../pages/AddStudent'));
 const Attendance = lazy(() => import('../pages/Attendance'));
 const StaffAttendance = lazy(() => import('../pages/StaffAttendance'));
 const ForgotPassword = lazy(() => import('../pages/ForgotPassword'));
+const ResetPassword = lazy(() => import('../pages/ResetPassword'));
 const Project = lazy(() => import('../pages/Project'));
 const Leave = lazy(() => import('../pages/Leave'));
 const Plans = lazy(() => import('../pages/Plans'));
 const PlanDetails = lazy(() => import('../pages/PlanDetails'));
 const ManageStudents = lazy(() => import('../pages/ManageStudents'));
 const Chat = lazy(() => import('../pages/Chat'));
+const Profile = lazy(() => import('../pages/Profile'));
+const Settings = lazy(() => import('../pages/Settings'));
 
 // Role Specific Dashboards
 const PrincipalDashboard = lazy(() => import('../pages/PrincipalDashboard'));
@@ -46,6 +49,7 @@ function App() {
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Signup />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/reset-password/:resetToken" element={<ResetPassword />} />
               <Route path="/unauthorized" element={<Unauthorized />} />
 
 
@@ -79,6 +83,8 @@ function App() {
                 <Route path="/plans/:id" element={<PlanDetails />} />
                 <Route path="/projects" element={<Project />} />
                 <Route path="/manage-students" element={<ManageStudents />} />
+                <Route path="/profile" element={<Profile />} />
+                <Route path="/settings" element={<Settings />} />
               </Route>
 
               {/* ADMIN ROUTES */}

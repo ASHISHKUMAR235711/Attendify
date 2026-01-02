@@ -15,11 +15,11 @@ const Home = () => {
   const [isLoggedIn, setIsLoggedIn] = React.useState(false);
 
   useEffect(() => {
+    console.log("Home Page Mounting"); // DEBUG
     const checkLogin = () => {
       const token = localStorage.getItem('token');
-      if (token) {
-        navigate('/dashboard', { replace: true }); // Auto-redirect if logged in
-      }
+      // Auto-redirect removed per user request:
+      // if (token) navigate('/dashboard', { replace: true });
       setIsLoggedIn(!!token);
     };
     checkLogin();
@@ -47,11 +47,6 @@ const Home = () => {
         { x: 100, opacity: 0, rotation: 10 },
         { x: 0, opacity: 1, rotation: 3, duration: 1.2, ease: "elastic.out(1, 0.5)" },
         "-=1"
-      )
-      .fromTo(featuresRef.current.children,
-        { y: 50, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.8, stagger: 0.2 },
-        "-=0.5"
       );
   }, []);
 
@@ -71,7 +66,7 @@ const Home = () => {
               </span>
             </h1>
             <p className="text-gray-400 text-lg md:text-xl max-w-lg leading-relaxed">
-              Empowering rural education with offline-first, GPS-verified attendance. Designed for connectivity-challenged environments.
+              Empowering rural schools with offline-first, GPS-verified attendance. Engineered for reliability in connectivity-challenged environments.
             </p>
 
             <div className="flex flex-wrap gap-4 pt-4">
@@ -96,6 +91,8 @@ const Home = () => {
           {/* Right Side: Visual Graphic */}
           <div ref={graphicRef} className="md:w-1/2 flex justify-center relative">
             <div className="absolute inset-0 bg-blue-500/20 blur-[100px] rounded-full pointer-events-none"></div>
+
+            {/* Navigation Removed (Handled globally by App.jsx) */}
 
             <div className="relative bg-gray-800/80 backdrop-blur-xl p-8 rounded-3xl shadow-2xl border border-gray-700 w-80 transform rotate-3 hover:rotate-0 transition duration-500 group">
               <div className="flex items-center gap-3 mb-6">
@@ -128,41 +125,10 @@ const Home = () => {
         </div>
       </div>
 
-      <section className="py-20 px-6 bg-black">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl font-bold text-white">Why Choose Us?</h2>
-            <div className="w-20 h-1 bg-blue-500 mx-auto mt-4"></div>
-          </div>
-
-          <div ref={featuresRef} className="grid grid-cols-1 md:grid-cols-3 gap-10">
-            {/* Feature 1 */}
-            <div className="bg-gray-800/50 p-8 rounded-xl border border-gray-700 hover:border-blue-500 transition duration-300 text-center group">
-              <div className="text-4xl mb-4 group-hover:scale-110 transition transform">⚡</div>
-              <h3 className="text-xl font-bold mb-3 text-blue-400">Fast & Easy</h3>
-              <p className="text-gray-400">Mark attendance for the whole class in seconds with our intuitive interface.</p>
-            </div>
-
-            {/* Feature 2 */}
-            <div className="bg-gray-800/50 p-8 rounded-xl border border-gray-700 hover:border-green-500 transition duration-300 text-center group">
-              <div className="text-4xl mb-4 group-hover:scale-110 transition transform">🔒</div>
-              <h3 className="text-xl font-bold mb-3 text-green-400">Secure Data</h3>
-              <p className="text-gray-400">Your student data is encrypted and stored safely in the cloud with role-based access.</p>
-            </div>
-
-            {/* Feature 3 */}
-            <div className="bg-gray-800/50 p-8 rounded-xl border border-gray-700 hover:border-purple-500 transition duration-300 text-center group">
-              <div className="text-4xl mb-4 group-hover:scale-110 transition transform">📊</div>
-              <h3 className="text-xl font-bold mb-3 text-purple-400">Instant Reports</h3>
-              <p className="text-gray-400">Generate monthly reports and track student performance effortlessly with charts.</p>
-            </div>
-          </div>
-        </div>
-      </section>
 
       {/* Footer */}
       <footer className="bg-gray-900 text-gray-400 py-8 text-center border-t border-gray-800">
-        <p>&copy; 2025 Rural Attendance System (SIH Edition). All rights reserved.</p>
+        <p>&copy; 2025 Rural Attendance System (Rural Edition). All rights reserved.</p>
       </footer>
     </div>
   );

@@ -1,67 +1,84 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import RandomWords from '../effects/RandomWords.jsx';
+import axios from 'axios';
+import { Mail, ArrowLeft } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import config from '../src/config';
 
 const ForgotPassword = () => {
   const [email, setEmail] = useState('');
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
+    setMessage('');
+    setError('');
 
-    // Simulate sending an email
-    setTimeout(() => {
-      alert(`Password reset link sent to ${email}`);
+    try {
+      console.log("Sending password reset request to:", `${config.API_URL}/api/auth/forgotpassword`);
+      const res = await axios.post(`${config.API_URL}/api/auth/forgotpassword`, { email });
+      setMessage(`✅ ${res.data.data}`); // "Email sent"
+    } catch (err) {
+      console.error("Forgot Password Error:", err);
+      setError(err.response?.data?.message || "Failed to send email. Check console.");
+    } finally {
       setLoading(false);
-      navigate('/login'); // Redirect back to login after sending
-    }, 2000);
+    }
   };
 
   return (
-    <div className="h-screen flex items-center justify-center bg-black">
-      <div className="bg-gray-900 p-8 rounded shadow-2xl w-96 border border-gray-800">
+    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+      <div className="bg-white p-8 rounded-3xl shadow-xl w-full max-w-md border border-gray-100">
+        <Link
+          to="/login"
+          className="mb-6 flex items-center gap-2 text-gray-400 hover:text-gray-600 transition decoration-transparent"
+        >
+          <ArrowLeft size={20} /> Back to Login
+        </Link>
 
-        <div className="text-2xl font-bold mb-4 text-center text-blue-500">
-          <RandomWords text="Reset Password" />
+        <div className="text-center mb-8">
+          <div className="bg-blue-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 text-blue-600">
+            <Mail size={32} />
+          </div>
+          <h2 className="text-2xl font-bold text-gray-800">Forgot Password?</h2>
+          <p className="text-gray-500 mt-2">Enter your email and we'll send you a reset link.</p>
         </div>
 
-        <p className="text-gray-400 text-sm text-center mb-6">
-          Enter your email address and we'll send you a link to reset your password.
-        </p>
+        {message && (
+          <div className="bg-green-100 text-green-700 p-4 rounded-xl mb-6 text-sm font-medium text-center">
+            {message}
+          </div>
+        )}
 
-        <form onSubmit={handleSubmit}>
-          <div className="mb-6">
-            <label className="block text-gray-300 font-semibold mb-2">Email Address</label>
+        {error && (
+          <div className="bg-red-100 text-red-600 p-4 rounded-xl mb-6 text-sm font-medium text-center">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
             <input
               type="email"
-              className="w-full p-3 bg-gray-800 border border-gray-700 text-white rounded mt-1 focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200"
+              required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="name@school.edu"
-              required
+              className="w-full p-4 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition text-gray-900"
+              placeholder="admin@school.com"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className={`w-full bg-blue-600 text-white font-bold p-2 rounded hover:bg-blue-700 transition duration-200 ${loading ? 'opacity-70 cursor-not-allowed' : ''}`}
+            className="w-full bg-blue-600 text-white p-4 rounded-xl font-bold hover:bg-blue-700 transition disabled:opacity-50"
           >
-            {loading ? 'Sending Link...' : 'Send Reset Link'}
+            {loading ? 'Sending...' : 'Send Reset Link'}
           </button>
-
-          <div className='mt-6 text-center'>
-            <Link
-              to="/login"
-              className='text-gray-500 hover:text-blue-400 hover:underline text-sm font-semibold'
-            >
-              ← Back to Login
-            </Link>
-          </div>
         </form>
-
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import axios from 'axios';
-import { CheckCircle, Circle, ClipboardList, BookOpen, UserCheck, Calendar, Eye, X, Plus, AlertCircle } from 'lucide-react';
+import { CheckCircle, Circle, ClipboardList, BookOpen, UserCheck, Calendar, Eye, X, Plus, AlertCircle, Trash2 } from 'lucide-react';
 import DashboardLayout from '../components/dashboard/DashboardLayout';
 import config from '../src/config';
 
@@ -77,6 +77,23 @@ const Plans = () => {
             console.error("Error toggling task:", err);
             setTasks(originalTasks); // Revert on error
             alert("Failed to update task status");
+        }
+    };
+
+    const handleDelete = async (id, e) => {
+        if (e) e.stopPropagation();
+        if (!window.confirm("Are you sure you want to delete this plan?")) return;
+
+        try {
+            const token = localStorage.getItem('token');
+            await axios.delete(`${config.API_URL}/api/tasks/${id}`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            setTasks(tasks.filter(t => t._id !== id));
+            if (selectedTask?._id === id) closeModal();
+        } catch (err) {
+            console.error("Error deleting task:", err);
+            alert("Failed to delete task");
         }
     };
 
@@ -247,6 +264,13 @@ const Plans = () => {
 
                                     <div className="flex items-center gap-3">
                                         <button
+                                            onClick={(e) => handleDelete(task._id, e)}
+                                            className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                            title="Delete Task"
+                                        >
+                                            <Trash2 size={20} />
+                                        </button>
+                                        <button
                                             onClick={(e) => openDetails(task, e)}
                                             className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
                                             title="View Details"
@@ -287,9 +311,18 @@ const Plans = () => {
                                             <span className="text-sm text-gray-500">{selectedTask.category}</span>
                                         </div>
                                     </div>
-                                    <button onClick={closeModal} className="text-gray-400 hover:text-gray-600 p-1 rounded-full hover:bg-gray-100">
-                                        <X size={20} />
-                                    </button>
+                                    <div className="flex items-center gap-2">
+                                        <button
+                                            onClick={(e) => handleDelete(selectedTask._id, e)}
+                                            className="text-gray-400 hover:text-red-600 p-1 rounded-full hover:bg-red-50"
+                                            title="Delete"
+                                        >
+                                            <Trash2 size={20} />
+                                        </button>
+                                        <button onClick={closeModal} className="text-gray-400 hover:text-gray-600 p-1 rounded-full hover:bg-gray-100">
+                                            <X size={20} />
+                                        </button>
+                                    </div>
                                 </div>
 
                                 <div className="p-6 space-y-4">

@@ -23,8 +23,12 @@ const AddStudent = () => {
         name: '',
         rollNumber: '',
         classSection: '', // User must select
-        parentPhone: ''
+        parentPhone: '',
+        parentEmail: ''
     });
+
+    // Loading State
+    const [loading, setLoading] = useState(false);
 
     const [classes, setClasses] = useState([]);
 
@@ -35,10 +39,11 @@ const AddStudent = () => {
                 // In a real app we might fetch classes from API
                 // For now, let's just mock a standard set of classes or use what we had if API exists
                 // We'll trust the existing API endpoint if it works, or fallback to simple options
-                const res = await axios.get(`${config.API_URL}/api/classes`);
+                const res = await axios.get(`${config.API_URL}/api/classes`, { timeout: 5000 });
                 setClasses(res.data);
             } catch (err) {
                 console.error("Failed to fetch classes, using defaults", err);
+                if (err.response) console.error("Server Error Details:", err.response.data);
                 // Fallback defaults for demo
                 const defaults = [];
                 for (let i = 1; i <= 10; i++) {
@@ -70,7 +75,8 @@ const AddStudent = () => {
                         name: res.data.name,
                         rollNumber: res.data.rollNumber,
                         classSection: res.data.classSection,
-                        parentPhone: res.data.parentPhone
+                        parentPhone: res.data.parentPhone,
+                        parentEmail: res.data.parentEmail || ''
                     });
                 } catch (err) {
                     console.error("Failed to fetch student details", err);
@@ -90,6 +96,8 @@ const AddStudent = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (loading) return;
+        setLoading(true);
 
         const token = localStorage.getItem('token');
         console.log("👉 Submitting Student. Token:", token ? "Exists" : "MISSING", token);
@@ -101,7 +109,9 @@ const AddStudent = () => {
                 navigate('/manage-students');
             } else {
                 const res = await axios.post(`${config.API_URL}/api/students`, formData);
-                if (res.data.parentCredentials && res.data.parentCredentials.password !== "(Use Existing)") {
+                // ALWAYS show modal if parent credentials/info returned
+                // Even if "Use Existing", showing the ID is helpful confirmation
+                if (res.data.parentCredentials) {
                     setSuccessCreds(res.data.parentCredentials);
                 } else {
                     alert("Student Added Successfully!");
@@ -110,7 +120,10 @@ const AddStudent = () => {
             }
         } catch (err) {
             console.error("❌ Add Student Error:", err);
+            if (err.response) console.error("Server Error Details:", err.response.data);
             alert(err.response?.data?.error || "Error saving student.");
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -118,8 +131,8 @@ const AddStudent = () => {
         return (
             <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
                 <div className="bg-white rounded-3xl p-8 max-w-sm w-full text-center">
-                    <h2 className="text-2xl font-bold text-gray-800 mb-2">Student Added!</h2>
-                    <p className="text-gray-500 mb-6 font-medium">Share these with the Parent</p>
+                    <h2 className="text-2xl font-bold text-gray-800 mb-2">{formData.name} Added!</h2>
+                    <p className="text-gray-500 mb-6 font-medium">Share these credentials with the parent</p>
 
                     <div className="bg-gray-100 p-4 rounded-xl border border-gray-200 mb-4 text-left">
                         <p className="text-xs font-bold text-gray-500 uppercase mb-1">Parent Login ID</p>
@@ -128,7 +141,14 @@ const AddStudent = () => {
 
                     <div className="bg-gray-100 p-4 rounded-xl border border-gray-200 mb-6 text-left">
                         <p className="text-xs font-bold text-gray-500 uppercase mb-1">Parent Password</p>
-                        <p className="text-2xl font-mono font-bold text-green-600">{successCreds.password}</p>
+                        {successCreds.password === '(Use Existing)' ? (
+                            <p className="text-lg font-bold text-gray-600 italic">
+                                Account Exists <br />
+                                <span className="text-sm font-normal not-italic text-gray-500">(Ask parent to use their existing password)</span>
+                            </p>
+                        ) : (
+                            <p className="text-2xl font-mono font-bold text-green-600">{successCreds.password}</p>
+                        )}
                     </div>
 
                     <button
@@ -166,6 +186,7 @@ const AddStudent = () => {
                                     placeholder="e.g. Rahul Kumar"
                                     className="w-full p-3 bg-gray-50 border border-gray-200 text-gray-800 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition"
                                     onChange={handleChange}
+                                    value={formData.name}
                                 />
                             </div>
 
@@ -177,6 +198,7 @@ const AddStudent = () => {
                                     placeholder="e.g. 21"
                                     className="w-full p-3 bg-gray-50 border border-gray-200 text-gray-800 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition"
                                     onChange={handleChange}
+                                    value={formData.rollNumber}
                                 />
                             </div>
 
@@ -186,7 +208,22 @@ const AddStudent = () => {
                                 <select
                                     name="classSection" required
                                     className="w-full p-3 bg-gray-50 border border-gray-200 text-gray-800 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition appearance-none"
-                                    onChange={handleChange}
+                                    onChange={async (e) => {
+                                        const section = e.target.value;
+                                        setFormData({ ...formData, classSection: section });
+
+                                        // Auto-fetch next roll number
+                                        if (section && !isEditMode) {
+                                            try {
+                                                const res = await axios.get(`${config.API_URL}/api/students/next-roll/${section}`);
+                                                if (res.data.nextRoll) {
+                                                    setFormData(prev => ({ ...prev, classSection: section, rollNumber: res.data.nextRoll.toString() }));
+                                                }
+                                            } catch (err) {
+                                                console.error("Failed to fetch next roll number", err);
+                                            }
+                                        }
+                                    }}
                                     value={formData.classSection}
                                 >
                                     <option value="" disabled>Select Class</option>
@@ -206,6 +243,18 @@ const AddStudent = () => {
                                     placeholder="e.g. 9876543210"
                                     className="w-full p-3 bg-gray-50 border border-gray-200 text-gray-800 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition"
                                     onChange={handleChange}
+                                    value={formData.parentPhone}
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-bold text-gray-700 mb-2">Parent Email</label>
+                                <input
+                                    type="email" name="parentEmail"
+                                    placeholder="e.g. parent@gmail.com"
+                                    className="w-full p-3 bg-gray-50 border border-gray-200 text-gray-800 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition"
+                                    onChange={handleChange}
+                                    value={formData.parentEmail}
                                 />
                             </div>
                         </div>
@@ -222,10 +271,15 @@ const AddStudent = () => {
                             </button>
                             <button
                                 type="submit"
-                                className="flex-1 p-4 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 transition shadow-lg shadow-blue-200 flex items-center justify-center gap-2"
+                                disabled={loading}
+                                className={`flex-1 p-4 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 transition shadow-lg shadow-blue-200 flex items-center justify-center gap-2 ${loading ? 'opacity-70 cursor-not-allowed' : ''}`}
                             >
-                                <Save size={20} />
-                                Save Student
+                                {loading ? 'Saving...' : (
+                                    <>
+                                        <Save size={20} />
+                                        Save Student
+                                    </>
+                                )}
                             </button>
                         </div>
                     </form>

@@ -4,7 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import config from '../src/config';
 import DashboardLayout from '../components/dashboard/DashboardLayout';
-import { Edit, Trash2, UserPlus, Search, MessageCircle } from 'lucide-react';
+import { Edit, Trash2, UserPlus, Search, MessageCircle, Send, X } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
 
 const ManageStudents = () => {
     const navigate = useNavigate();
@@ -13,6 +14,10 @@ const ManageStudents = () => {
     const [classes, setClasses] = useState([]);
     const [selectedClass, setSelectedClass] = useState('');
     const [loading, setLoading] = useState(false);
+
+    // Message Modal State
+    const [isMessageModalOpen, setIsMessageModalOpen] = useState(false);
+    const [messageData, setMessageData] = useState({ studentId: null, parentId: null, parentName: '', content: '' });
 
     useEffect(() => {
         const u = localStorage.getItem('user');
@@ -113,15 +118,17 @@ const ManageStudents = () => {
                                 <thead>
                                     <tr className="bg-gray-50 text-gray-500 text-sm uppercase">
                                         <th className="p-4 font-semibold border-b border-gray-100">Roll No</th>
+                                        <th className="p-4 font-semibold border-b border-gray-100">Student ID</th>
                                         <th className="p-4 font-semibold border-b border-gray-100">Name</th>
                                         <th className="p-4 font-semibold border-b border-gray-100">Parent Phone</th>
-                                        {user?.role !== 'STAFF' && <th className="p-4 font-semibold border-b border-gray-100 text-right">Actions</th>}
+                                        <th className="p-4 font-semibold border-b border-gray-100 text-right">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-gray-100">
                                     {students.map((student) => (
                                         <tr key={student._id} className="hover:bg-gray-50 transition">
                                             <td className="p-4 font-mono text-gray-600 font-bold">{student.rollNumber}</td>
+                                            <td className="p-4 font-mono text-xs text-gray-400 select-all" title={student._id}>{student._id}</td>
                                             <td className="p-4 font-medium text-gray-800">{student.name}</td>
                                             <td className="p-4 text-gray-500">{student.parentPhone}</td>
                                             <td className="p-4 flex justify-end gap-2">
@@ -148,20 +155,20 @@ const ManageStudents = () => {
                                                 {/* Chat Button (For Everyone, mainly Teachers) */}
                                                 <button
                                                     onClick={async () => {
-                                                        // Quick logic: Find parent -> Go to Chat
                                                         try {
                                                             const token = localStorage.getItem('token');
                                                             const res = await axios.get(`${config.API_URL}/api/chat/parent/${student._id}`, {
                                                                 headers: { Authorization: `Bearer ${token}` }
                                                             });
-                                                            // If parent found, navigate to chat with them (Pre-select logic needed in future, but for now just go to chat page or alert)
-                                                            // Ideally pass state to /chat to auto-open
-                                                            alert(`Starting chat with parent: ${res.data.name}`);
-                                                            // We can't auto-open without passing state, let's keep it simple:
-                                                            // In a real app, I'd pass state: { startChatWith: res.data }
-                                                            navigate('/chat');
+                                                            setMessageData({
+                                                                studentId: student._id,
+                                                                parentId: res.data._id,
+                                                                parentName: res.data.name,
+                                                                content: ''
+                                                            });
+                                                            setIsMessageModalOpen(true);
                                                         } catch (err) {
-                                                            alert("Parent not registered on the app yet.");
+                                                            alert(err.response?.data?.error || "Parent not registered for this student.");
                                                         }
                                                     }}
                                                     className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition"
@@ -184,6 +191,62 @@ const ManageStudents = () => {
                     </div>
                 )}
             </div>
+
+            {/* Message Modal */}
+            <AnimatePresence>
+                {isMessageModalOpen && (
+                    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                        <motion.div
+                            initial={{ opacity: 0, scale: 0.95 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={{ opacity: 0, scale: 0.95 }}
+                            className="bg-white rounded-2xl shadow-xl max-w-lg w-full overflow-hidden"
+                        >
+                            <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+                                <div>
+                                    <h3 className="font-bold text-lg text-gray-800">Message Parent</h3>
+                                    <p className="text-sm text-gray-500">To: {messageData.parentName}</p>
+                                </div>
+                                <button onClick={() => setIsMessageModalOpen(false)} className="text-gray-400 hover:text-gray-600">
+                                    <X size={20} />
+                                </button>
+                            </div>
+                            <div className="p-6 space-y-4">
+                                <textarea
+                                    rows="4"
+                                    placeholder="Type your message, report, or feedback here..."
+                                    className="w-full p-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-green-500 outline-none resize-none"
+                                    value={messageData.content}
+                                    onChange={(e) => setMessageData({ ...messageData, content: e.target.value })}
+                                ></textarea>
+                                <button
+                                    onClick={async () => {
+                                        if (!messageData.content.trim()) return;
+                                        try {
+                                            const token = localStorage.getItem('token');
+                                            await axios.post(`${config.API_URL}/api/chat`, {
+                                                receiverId: messageData.parentId,
+                                                content: messageData.content,
+                                                studentId: messageData.studentId
+                                            }, {
+                                                headers: { Authorization: `Bearer ${token}` }
+                                            });
+                                            alert("Message Sent Successfully!");
+                                            setIsMessageModalOpen(false);
+                                        } catch (err) {
+                                            alert("Failed to send message");
+                                        }
+                                    }}
+                                    className="w-full bg-green-600 text-white py-3 rounded-xl font-bold hover:bg-green-700 transition flex items-center justify-center gap-2 shadow-lg shadow-green-500/30"
+                                >
+                                    <Send size={18} />
+                                    Send Message
+                                </button>
+                            </div>
+                        </motion.div>
+                    </div>
+                )}
+            </AnimatePresence>
         </DashboardLayout>
     );
 };

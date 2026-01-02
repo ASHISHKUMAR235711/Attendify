@@ -46,14 +46,13 @@ const Login = () => {
 
       // Response contains: { message: "OTP sent...", step: "OTP", email: "..." }
       if (res.data.step === 'OTP') {
+        const otpDebug = res.data.debugOtp;
+        if (otpDebug) alert("DEBUG MODE: Your OTP is " + otpDebug); // Show OTP to user
+
         setStep('OTP');
         setUserEmail(res.data.email); // SAVE EMAIL FOR NEXT STEP
 
-        // DEV HELPER: Show OTP if email fails
-        if (res.data.debugOtp) {
-          alert(`DEV MODE: Your OTP is ${res.data.debugOtp}`);
-          console.log("DEV OTP:", res.data.debugOtp);
-        }
+
 
         // Small success animation
         gsap.fromTo(formRef.current, { y: 10, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5 });
@@ -189,7 +188,7 @@ const Login = () => {
                 <div className="relative group">
                   <label className="flex justify-between text-sm font-medium text-gray-700 mb-1">
                     <span>Password</span>
-                    <a href="#" className="text-green-600 hover:text-green-800 text-xs">Forgot Password?</a>
+                    <Link to="/forgot-password" className="text-green-600 hover:text-green-800 text-xs">Forgot Password?</Link>
                   </label>
                   <div className="relative">
                     <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />

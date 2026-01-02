@@ -2,10 +2,12 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import axios from 'axios';
 import gsap from 'gsap';
-import config from '../src/config';
+import config from '@/config'; // Using Alias
 import { Copy, CheckCircle } from 'lucide-react';
 
 const Signup = () => {
+  console.log("Signup Component Rendering");
+  console.log("Config:", config);
   const navigate = useNavigate();
   const containerRef = useRef(null);
   const formRef = useRef(null);

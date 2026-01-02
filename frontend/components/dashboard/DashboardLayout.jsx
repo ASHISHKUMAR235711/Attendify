@@ -38,8 +38,8 @@ const DashboardLayout = ({ children, user, title, subtitle }) => {
                 </nav>
 
                 <div className="mt-auto flex flex-col gap-6">
-                    <NavItem icon={<User size={24} />} />
-                    <NavItem icon={<Settings size={24} />} />
+                    <NavItem icon={<User size={24} />} onClick={() => navigate('/profile')} active={isActive('/profile')} />
+                    <NavItem icon={<Settings size={24} />} onClick={() => navigate('/settings')} active={isActive('/settings')} />
                 </div>
             </aside>
 

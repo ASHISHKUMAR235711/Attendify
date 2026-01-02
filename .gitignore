@@ -4,3 +4,24 @@ dist/
 build/
 .vite/
 .DS_Store
+# Node
+node_modules/
+
+# Logs
+*.log
+
+# Debug & test files
+backend/debug_*.js
+backend/test_*.js
+backend/verify_*.js
+
+# Environment files
+.env
+
+# Build files
+frontend/dist/
+frontend/.vite/
+
+# OS files
+.DS_Store
+

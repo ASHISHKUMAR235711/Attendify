@@ -119,7 +119,7 @@ const PrincipalDashboard = () => {
                 {/* Right Column: Calendar & Leave Stats */}
                 <div className="w-full lg:w-1/3 flex flex-col gap-8">
                     <CalendarWidget />
-                    <LeaveWidget used={16} total={20} />
+                    <LeaveWidget used={16} total={20} allowApply={false} />
                     <LeaveApprovalWidget />
                 </div>
             </div>
